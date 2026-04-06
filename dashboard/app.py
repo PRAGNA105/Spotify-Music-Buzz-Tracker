@@ -1,21 +1,22 @@
-"""
-Main Streamlit dashboard entry point.
-Streamlit auto-discovers pages in dashboard/pages/.
-Run: streamlit run dashboard/app.py
-"""
+"""Main Streamlit dashboard entry point."""
 import streamlit as st
 
 st.set_page_config(
-    page_title="Bollywood Buzz Tracker",
-    page_icon="🎬",
+    page_title="Spotify Buzz Tracker",
+    page_icon="🎵",
     layout="wide",
-    initial_sidebar_state="expanded",
 )
 
-st.sidebar.title("🎬 Bollywood Buzz Tracker")
-st.title("🎬 Bollywood Box Office + Twitter Buzz Tracker")
+st.sidebar.title("🎵 Spotify Buzz Tracker")
+st.title("🎵 Spotify Music Trends + Twitter Buzz Tracker")
 st.markdown(
-    "Real-time Twitter buzz correlated with box office trends. "
-    "Use the sidebar to explore trending artists, sentiment, and predictions."
+    "Track which artists are going viral on Twitter and whether that drives Spotify streams. "
+    "Predict chart toppers and analyse genre shifts over time."
 )
-st.info("Select a page from the sidebar to get started.")
+
+col1, col2, col3 = st.columns(3)
+col1.metric("Artists tracked", "4")
+col2.metric("Total tweets analysed", "47,017")
+col3.metric("Spotify tracks", "953")
+
+st.info("Select a page from the sidebar to explore.")
