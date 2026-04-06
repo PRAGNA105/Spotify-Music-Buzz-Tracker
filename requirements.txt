@@ -1,0 +1,35 @@
+# Streaming
+kafka-python
+confluent-kafka
+
+# Delta Lake + Spark
+pyspark
+delta-spark
+
+# Data
+pandas
+numpy
+pyarrow
+
+# NLP / ML
+transformers
+torch
+scikit-learn
+prophet
+xgboost
+
+# APIs
+tweepy
+praw
+kaggle
+
+# Dashboard
+streamlit
+plotly
+folium
+streamlit-folium
+
+# Utilities
+python-dotenv
+loguru
+pydantic

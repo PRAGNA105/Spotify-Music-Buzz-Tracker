@@ -1,0 +1,24 @@
+.env
+venv/
+__pycache__/
+*.pyc
+.DS_Store
+
+# Data is too large for git — store elsewhere (S3, DVC, Google Drive)
+data/
+*.parquet
+*.csv
+*.json.gz
+
+# Trained models (large binary files)
+models/*.pkl
+models/*.pt
+
+# Jupyter
+.ipynb_checkpoints/
+
+# Spark
+derby.log
+metastore_db/
+spark-warehouse/
+logs/
