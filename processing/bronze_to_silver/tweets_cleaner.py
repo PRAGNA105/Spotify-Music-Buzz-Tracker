@@ -36,7 +36,7 @@ def run():
     df = df.dropna(subset=["text"])
     df["text_clean"] = df["text"].apply(clean_text)
     df = df[df["text_clean"].str.len() > 10]
-    df["created_at"] = pd.to_datetime(df["time"], errors="coerce")
+    df["created_at"] = pd.to_datetime(df["time"], unit="ms", errors="coerce")
     df["date"] = df["created_at"].dt.date
     df["artist"] = df["author"]
 

@@ -1,6 +1,8 @@
 """Page 1: Top 10 trending artists by tweet volume in the last 24 hours."""
 import streamlit as st
 import plotly.express as px
+import sys, os
+sys.path.append(os.path.join(os.path.dirname(__file__), '..', '..'))
 from dashboard.components.data_loader import load_gold_table
 
 st.title("Trending Right Now!")
