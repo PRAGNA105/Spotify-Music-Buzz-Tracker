@@ -1,25 +1,43 @@
-"""Page 1: Top 10 trending artists by tweet volume in the last 24 hours."""
-import streamlit as st
-import plotly.express as px
+"""Page 1: Trending tracks + artist leaderboard."""
 import sys, os
 sys.path.append(os.path.join(os.path.dirname(__file__), '..', '..'))
-from dashboard.components.data_loader import load_gold_table
+import streamlit as st
+import plotly.express as px
+import pandas as pd
 
-st.title("Trending Right Now!")
+st.title("Trending Now")
 
-df = load_gold_table("trending_now")
+trending = pd.read_parquet("data/delta_lake/gold/trending_tracks/data.parquet")
+artist_buzz = pd.read_parquet("data/delta_lake/gold/artist_buzz/data.parquet")
 
-if df is not None and not df.empty:
-    fig = px.bar(
-        df.sort_values("tweet_volume_24h"),
-        x="tweet_volume_24h",
-        y="artist",
-        orientation="h",
-        color="tweet_volume_24h",
-        color_continuous_scale="Oranges",
-        labels={"tweet_volume_24h": "Tweet Volume (24h)", "artist": "Artist"},
-        title="Top 10 Artists by Twitter Buzz (last 24h)",
+# Top tracks by streams
+st.subheader("Top 20 Spotify tracks by streams")
+fig = px.bar(
+    trending.sort_values("streams"),
+    x="streams", y="track",
+    orientation="h",
+    color="artist",
+    title="Most streamed tracks (Spotify 2023)",
+    labels={"streams": "Total streams", "track": "Track"},
+)
+st.plotly_chart(fig, use_container_width=True)
+
+# Artist Twitter leaderboard
+st.subheader("🐦 Artist Twitter buzz leaderboard")
+col1, col2, col3, col4 = st.columns(4)
+for col, (_, row) in zip([col1, col2, col3, col4], artist_buzz.iterrows()):
+    col.metric(
+        label=row["artist"],
+        value=f"{int(row['tweet_count']):,} tweets",
+        delta=f"{int(row['total_likes']):,} likes"
     )
-    st.plotly_chart(fig, use_container_width=True)
-else:
-    st.warning("No data yet — run the ingestion and processing pipeline first.")
+
+# Tweet volume bar
+fig2 = px.bar(
+    artist_buzz.sort_values("tweet_count", ascending=False),
+    x="artist", y="tweet_count",
+    color="artist",
+    title="Total tweets per artist",
+    labels={"tweet_count": "Tweet count", "artist": "Artist"},
+)
+st.plotly_chart(fig2, use_container_width=True)

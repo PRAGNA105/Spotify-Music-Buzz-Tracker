@@ -157,3 +157,13 @@ docs(readme): update quick start steps
 | Ed Sheeran tweets | Kaggle | 21,233 tweets |
 | **Total tweets** | | **49,504** |
 
+## Gold Tables Built
+
+artist_buzz        —    4 rows (one per artist)
+trending_tracks    —   20 rows (top Spotify tracks)
+buzz_vs_streams    —    4 rows (Twitter vs Spotify correlation)
+audio_sentiment    —  953 rows (all tracks with sentiment)
+daily_artist_buzz  — 6,381 rows (daily tweet counts)
+genre_breakdown    —    9 rows (genre stats)
+
+
