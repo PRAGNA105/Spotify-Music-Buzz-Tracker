@@ -18,8 +18,7 @@ scikit-learn
 prophet
 xgboost
 
-# APIs
-tweepy
+# APIs / public data
 praw
 kaggle
 

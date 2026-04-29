@@ -35,9 +35,9 @@
   "date_end": "2026-04-22",
   "model_type": "hist_gradient_boosting",
   "holdout": {
-    "rmse": 15.38532746044274,
-    "mae": 9.544044879884662,
-    "rank_mae": 0.09597625329815301,
+    "rmse": 15.055269371863062,
+    "mae": 9.51369279518743,
+    "rank_mae": 0.10894898856640281,
     "train_rows": 5313,
     "test_rows": 1038,
     "train_start": "2009-07-09",
@@ -47,9 +47,9 @@
   },
   "backtest_folds": [
     {
-      "rmse": 16.225452229908903,
-      "mae": 12.386017718676596,
-      "rank_mae": 0.32142857142857145,
+      "rmse": 16.119364924873423,
+      "mae": 12.085729154139216,
+      "rank_mae": 0.2857142857142857,
       "train_rows": 3894,
       "test_rows": 43,
       "train_start": "2009-07-09",
@@ -59,9 +59,9 @@
       "fold": 1
     },
     {
-      "rmse": 5.0119172063432735,
-      "mae": 4.0060147880620285,
-      "rank_mae": 0.14285714285714285,
+      "rmse": 5.237330934605934,
+      "mae": 4.1885628389619445,
+      "rank_mae": 0.07142857142857142,
       "train_rows": 5045,
       "test_rows": 40,
       "train_start": "2009-07-09",
@@ -71,9 +71,9 @@
       "fold": 2
     },
     {
-      "rmse": 19.575277406444112,
-      "mae": 15.56560900343788,
-      "rank_mae": 0.431547619047619,
+      "rmse": 23.029174076986518,
+      "mae": 17.75943148079154,
+      "rank_mae": 0.5089285714285714,
       "train_rows": 6268,
       "test_rows": 79,
       "train_start": "2009-07-09",
@@ -86,62 +86,62 @@
   "feature_importance_top": [
     {
       "feature": "retweets_per_tweet_7d",
-      "importance_mean": 0.8576426386408592,
-      "importance_std": 0.14789144185883976,
-      "evaluation_rows": 1038
-    },
-    {
-      "feature": "tweets_sum_14d",
-      "importance_mean": 0.6567633747075767,
-      "importance_std": 0.038199496033064384,
-      "evaluation_rows": 1038
-    },
-    {
-      "feature": "sentiment_mean_28d",
-      "importance_mean": 0.3662949878714338,
-      "importance_std": 0.39420969230355873,
-      "evaluation_rows": 1038
-    },
-    {
-      "feature": "tweets_std_7d",
-      "importance_mean": 0.28725315772057114,
-      "importance_std": 0.048708826518023135,
-      "evaluation_rows": 1038
-    },
-    {
-      "feature": "likes_sum_7d",
-      "importance_mean": 0.2622862599364991,
-      "importance_std": 0.059003272493376065,
-      "evaluation_rows": 1038
-    },
-    {
-      "feature": "sentiment_mean_7d",
-      "importance_mean": 0.2464467745393671,
-      "importance_std": 0.06078405168122429,
-      "evaluation_rows": 1038
-    },
-    {
-      "feature": "tweets_sum_3d",
-      "importance_mean": 0.24106910256725184,
-      "importance_std": 0.04862143039887389,
+      "importance_mean": 0.838811795592059,
+      "importance_std": 0.16584656656970634,
       "evaluation_rows": 1038
     },
     {
       "feature": "tweets_sum_28d",
-      "importance_mean": 0.21185856208583012,
-      "importance_std": 0.5267567163589266,
-      "evaluation_rows": 1038
-    },
-    {
-      "feature": "tweets_sum_7d",
-      "importance_mean": 0.1731135750641865,
-      "importance_std": 0.07009459605440442,
+      "importance_mean": 0.7219459975075246,
+      "importance_std": 0.48182717099625927,
       "evaluation_rows": 1038
     },
     {
       "feature": "tweet_momentum_7v28",
-      "importance_mean": 0.13951407774762678,
-      "importance_std": 0.08062835024197952,
+      "importance_mean": 0.660990826968321,
+      "importance_std": 0.09027527405420117,
+      "evaluation_rows": 1038
+    },
+    {
+      "feature": "tweets_sum_14d",
+      "importance_mean": 0.5503832303484719,
+      "importance_std": 0.01646939592946482,
+      "evaluation_rows": 1038
+    },
+    {
+      "feature": "retweets_sum_7d",
+      "importance_mean": 0.48915347076567867,
+      "importance_std": 0.07826933627422411,
+      "evaluation_rows": 1038
+    },
+    {
+      "feature": "likes_sum_7d",
+      "importance_mean": 0.48214828070806826,
+      "importance_std": 0.07335417362722566,
+      "evaluation_rows": 1038
+    },
+    {
+      "feature": "tweets_sum_3d",
+      "importance_mean": 0.41999259659214144,
+      "importance_std": 0.0592363458593753,
+      "evaluation_rows": 1038
+    },
+    {
+      "feature": "tweets_std_7d",
+      "importance_mean": 0.32302879937599477,
+      "importance_std": 0.042305681092238215,
+      "evaluation_rows": 1038
+    },
+    {
+      "feature": "likes_per_tweet_7d",
+      "importance_mean": 0.22021686259998569,
+      "importance_std": 0.10507605934229275,
+      "evaluation_rows": 1038
+    },
+    {
+      "feature": "sentiment_mean_7d",
+      "importance_mean": 0.1883088670718772,
+      "importance_std": 0.06297052644900106,
       "evaluation_rows": 1038
     }
   ],

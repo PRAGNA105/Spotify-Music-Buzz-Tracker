@@ -1,18 +1,18 @@
 # 🎵 Spotify Music Trends + Twitter Buzz Tracker
 
-> Track which artists are going viral on Twitter and whether that drives Spotify streams.
+> Track which artists are going viral on Twitter-style CSV replay and Reddit buzz, and whether that drives Spotify streams.
 > Predict chart toppers and analyse genre shifts over time.
 
 ## 🎯 Project Goal
 
-Correlate Twitter social buzz with Spotify streaming performance across artists like
+Correlate Twitter CSV and Reddit social buzz with Spotify streaming performance across artists like
 Taylor Swift, Ed Sheeran, Rihanna, and Justin Bieber. Build a full data engineering
-pipeline from raw API data to an interactive live dashboard.
+pipeline from local CSV/public API data to an interactive live dashboard.
 
 ## 🏗️ Architecture
 Artist Twitter CSVs / Reddit live buzz ──┐
 Spotify CSVs ────────────────────────────┼──► Bronze ──► Silver ──► Gold ──► Dashboard
-Twitter/X live stream ───────────────────┘                           ↑
+Twitter CSV replay stream ───────────────┘                           ↑
                                                         HuggingFace NLP
                                                         (sentiment analysis)
 
@@ -56,7 +56,7 @@ Twitter/X live stream ───────────────────�
 | NLP | HuggingFace Transformers (twitter-roberta) |
 | ML | XGBoost, scikit-learn, Prophet |
 | Dashboard | Streamlit + Plotly |
-| APIs | Twitter/X, Kaggle |
+| APIs / Data | Arctic Shift Reddit, Kaggle, local Twitter CSV replay |
 
 ## 👥 Team Modules
 
@@ -64,7 +64,7 @@ Twitter/X live stream ───────────────────�
 |---|---|---|---|
 | `infra/kafka/` | Kafka + Docker setup | — | ✅ done |
 | `ingestion/batch/` | Kaggle CSV ingestion | — | ✅ done |
-| `ingestion/streaming/` | Live X / Reddit stream producers | — | 🔄 in progress |
+| `ingestion/streaming/` | Twitter CSV replay + Reddit stream producers | — | 🔄 in progress |
 | `processing/` | Bronze → Silver → Gold | — | ✅ done |
 | `nlp/` | Sentiment pipeline | — | ✅ done |
 | `models/` | Chart rank predictor | — | ⬜ todo |
@@ -84,7 +84,7 @@ venv\Scripts\activate         # Windows
 # 3. Install dependencies
 pip install -r requirements.txt
 
-# 4. Copy env file and fill in your API keys
+# 4. Copy env file and fill in any optional keys
 cp .env.example .env
 
 # 5. Start Kafka
@@ -100,7 +100,7 @@ python ingestion/batch/combine_twitter_artists.py
 
 # 8. Run sentiment analysis (~20 mins)
 python nlp/sentiment_music.py
-python nlp/sentiment_live_buzz.py   # optional when live Reddit/X data is present
+python nlp/sentiment_live_buzz.py   # optional when live Reddit/CSV replay data is present
 
 # 9. Build Gold tables
 python processing/silver_to_gold/tweets_metrics.py
@@ -111,6 +111,7 @@ streamlit run dashboard/app.py
 # Optional: start live buzz ingestion in separate terminals
 python infra/kafka/consumer_to_bronze.py
 python infra/kafka/reddit_producer_no_auth.py
+python ingestion/streaming/twitter_producer.py
 python scripts/live_gold_refresh.py
 
 
@@ -119,7 +120,7 @@ spotify-buzz-tracker/
 ├── infra/kafka/               ← Docker Compose + topic setup
 ├── ingestion/
 │   ├── batch/                 ← Kaggle CSV ingestion + artist tweet combine
-│   └── streaming/             ← Live X/Kafka producers
+│   └── streaming/             ← Twitter CSV replay producer
 ├── processing/
 │   ├── bronze_to_silver/      ← Cleaning + deduplication
 │   └── silver_to_gold/        ← Aggregation for dashboard
@@ -146,7 +147,7 @@ docs(readme): update quick start steps
 
 | Service | Where to get it |
 |---|---|
-| Twitter/X | developer.twitter.com |
+| Twitter CSV replay | No API key required; uses `data/raw/twitter_music/*.csv` |
 | Kaggle | kaggle.com → Settings → API |
 
 ## 📦 Datasets Used
