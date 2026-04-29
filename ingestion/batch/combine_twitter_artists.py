@@ -40,6 +40,6 @@ for filename, artist_name in ARTISTS.items():
     logger.info(f"Loaded {len(df)} tweets for {artist_name}")
 
 combined = pd.concat(dfs, ignore_index=True)
-combined["id"] = combined.index.astype(str)
+combined["id"] = combined["artist"].str.replace(" ", "") + "_" + combined.index.astype(str)
 combined.to_parquet(OUTPUT_PATH / "data.parquet", index=False)
 logger.success(f"Combined dataset: {len(combined)} tweets across {len(dfs)} artists")

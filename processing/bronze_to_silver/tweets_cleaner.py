@@ -31,7 +31,7 @@ def run():
     df = pd.read_parquet(bronze_path)
 
     # Use index as unique id since original id precision is lost in float
-    df["id"] = df.index.astype(str)
+    df["id"] = "bw_" + df.index.astype(str)
 
     df = df.dropna(subset=["text"])
     df["text_clean"] = df["text"].apply(clean_text)

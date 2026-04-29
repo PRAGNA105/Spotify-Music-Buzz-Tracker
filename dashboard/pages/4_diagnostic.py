@@ -1,18 +1,58 @@
-"""Page 4: Diagnostic — buzz vs streams correlation."""
-import sys, os
-sys.path.append(os.path.join(os.path.dirname(__file__), '..', '..'))
-import streamlit as st
+"""Page 4: Diagnostic - buzz vs streams correlation."""
+import os
+import sys
+
+sys.path.append(os.path.join(os.path.dirname(__file__), "..", ".."))
+
 import plotly.express as px
-import pandas as pd
+import streamlit as st
+from dashboard.components.data_loader import PipelineNotRunError, load_gold_table
+from dashboard.components.narrative import render_narrative_summary
+from dashboard.components.theme import apply_dashboard_theme, render_chart, render_page_header, render_table
 
-st.title("🔍 Diagnostic Analytics")
+apply_dashboard_theme(
+    "Spotify Buzz Tracker",
+    "The pages now share one visual language so the dashboard feels like a single product.",
+)
+render_page_header(
+    "Why It Is Happening",
+    "Diagnostic Analytics",
+    "This page is about explanation. We already know who is big and who is trending. Here we ask what relationships help explain those outcomes, especially mismatch between attention, conversion, and genre structure.",
+)
 
-buzz_streams = pd.read_parquet("data/delta_lake/gold/buzz_vs_streams/data.parquet")
-genre        = pd.read_parquet("data/delta_lake/gold/genre_breakdown/data.parquet")
-audio        = pd.read_parquet("data/delta_lake/gold/audio_sentiment/data.parquet")
+try:
+    buzz_streams = load_gold_table("buzz_vs_streams")
+    genre = load_gold_table("genre_breakdown")
+    audio = load_gold_table("audio_sentiment")
+except PipelineNotRunError as e:
+    st.error(str(e))
+    st.stop()
 
-# Twitter buzz vs Spotify streams
+hidden_signal = buzz_streams.copy()
+hidden_signal["buzz_score"] = (
+    hidden_signal["tweet_count"] / hidden_signal["tweet_count"].max()
+    - hidden_signal["total_streams"] / hidden_signal["total_streams"].max()
+)
+top_hidden = hidden_signal.sort_values("buzz_score", ascending=False).iloc[0]
+top_stream_conversion = buzz_streams.sort_values("total_streams", ascending=False).iloc[0]
+render_narrative_summary(
+    "Narrative Summary",
+    [
+        f"{top_hidden['artist']} is the clearest 'buzz ahead of streams' case in this dataset, which may indicate early breakout potential.",
+        f"{top_stream_conversion['artist']} currently anchors the highest total streaming scale, so that artist can be treated as the benchmark for conversion.",
+        "This page is most useful for spotting mismatch: where conversation is strong but listening has not yet caught up, or where streams are strong without equally visible buzz.",
+    ],
+)
+st.success(
+    f"Current takeaway: **{top_hidden['artist']}** currently looks the most like a 'buzz ahead of streams' case, "
+    "which may indicate untapped conversion potential."
+)
+
 st.subheader("Does Twitter buzz drive Spotify streams?")
+st.caption(
+    "How to read this: artists toward the upper-right combine high social attention and high streaming scale. "
+    "Artists high on buzz but lower on streams may be early breakout candidates or cases where attention is not yet converting."
+)
 fig = px.scatter(
     buzz_streams,
     x="tweet_count",
@@ -22,25 +62,31 @@ fig = px.scatter(
     color="artist",
     title="Twitter tweet count vs total Spotify streams",
     labels={
-        "tweet_count":    "Tweet count",
-        "total_streams":  "Total Spotify streams",
+        "tweet_count": "Tweet count",
+        "total_streams": "Total Spotify streams",
     },
 )
 fig.update_traces(textposition="top center")
-st.plotly_chart(fig, use_container_width=True)
+render_chart(fig, height=480)
 
-# Genre breakdown
 st.subheader("Genre popularity by total streams")
+st.caption(
+    "Interpretation: this shows where the largest share of listening volume sits. It helps frame whether artist success is happening inside "
+    "a dominant genre segment or in a smaller niche with less overall market share."
+)
 fig2 = px.pie(
     genre,
     names="genre",
     values="total_streams",
     title="Share of total streams by genre",
 )
-st.plotly_chart(fig2, use_container_width=True)
+render_chart(fig2, height=430)
 
-# Genre audio features
-st.subheader("Genre characteristics — energy vs danceability")
+st.subheader("Genre characteristics - energy vs danceability")
+st.caption(
+    "Interpretation: this shows whether successful genres in the dataset are clustered around specific sound characteristics. "
+    "It is useful for positioning, not for rigid prescription."
+)
 fig3 = px.scatter(
     genre,
     x="avg_energy",
@@ -51,21 +97,20 @@ fig3 = px.scatter(
     title="Energy vs danceability by genre (bubble size = streams)",
     labels={
         "avg_energy": "Avg energy (%)",
-        "avg_dance":  "Avg danceability (%)",
+        "avg_dance": "Avg danceability (%)",
     },
 )
 fig3.update_traces(textposition="top center")
-st.plotly_chart(fig3, use_container_width=True)
+render_chart(fig3, height=440)
 
-# Buzz without streams
-st.subheader("🚨 Buzz without streams — hidden gems")
+st.subheader("Buzz without streams - hidden gems")
+st.caption(
+    "Interpretation: positive values mean an artist is over-indexing on conversation relative to current streams. "
+    "That does not guarantee breakout success, but it is the clearest signal here for emerging momentum."
+)
 if len(buzz_streams) > 0:
-    buzz_streams["buzz_score"] = (
-        buzz_streams["tweet_count"] / buzz_streams["tweet_count"].max()
-        - buzz_streams["total_streams"] / buzz_streams["total_streams"].max()
-    )
-    hidden = buzz_streams.sort_values("buzz_score", ascending=False)
-    st.dataframe(
+    hidden = hidden_signal.sort_values("buzz_score", ascending=False)
+    render_table(
         hidden[["artist", "tweet_count", "total_streams", "buzz_score"]],
-        use_container_width=True
+        height=260,
     )

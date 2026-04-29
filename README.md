@@ -10,11 +10,11 @@ Taylor Swift, Ed Sheeran, Rihanna, and Justin Bieber. Build a full data engineer
 pipeline from raw API data to an interactive live dashboard.
 
 ## 🏗️ Architecture
-Twitter CSVs ──┐
-├──► Kafka (simulated stream) ──► Bronze ──► Silver ──► Gold ──► Dashboard
-Spotify CSVs ──┘                                  ↑
-HuggingFace NLP
-(sentiment analysis)
+Artist Twitter CSVs / Reddit live buzz ──┐
+Spotify CSVs ────────────────────────────┼──► Bronze ──► Silver ──► Gold ──► Dashboard
+Twitter/X live stream ───────────────────┘                           ↑
+                                                        HuggingFace NLP
+                                                        (sentiment analysis)
 
 ## 📊 What the Dashboard Shows
 
@@ -64,7 +64,7 @@ HuggingFace NLP
 |---|---|---|---|
 | `infra/kafka/` | Kafka + Docker setup | — | ✅ done |
 | `ingestion/batch/` | Kaggle CSV ingestion | — | ✅ done |
-| `ingestion/streaming/` | Simulated live stream | — | ⬜ todo |
+| `ingestion/streaming/` | Live X / Reddit stream producers | — | 🔄 in progress |
 | `processing/` | Bronze → Silver → Gold | — | ✅ done |
 | `nlp/` | Sentiment pipeline | — | ✅ done |
 | `models/` | Chart rank predictor | — | ⬜ todo |
@@ -98,25 +98,28 @@ python infra/kafka/topics.py
 python ingestion/batch/ingest_kaggle.py
 python ingestion/batch/combine_twitter_artists.py
 
-# 8. Clean data
-python processing/bronze_to_silver/tweets_cleaner.py
-
-# 9. Run sentiment analysis (~20 mins)
+# 8. Run sentiment analysis (~20 mins)
 python nlp/sentiment_music.py
+python nlp/sentiment_live_buzz.py   # optional when live Reddit/X data is present
 
-# 10. Build Gold tables
+# 9. Build Gold tables
 python processing/silver_to_gold/tweets_metrics.py
 
-# 11. Launch dashboard
+# 10. Launch dashboard
 streamlit run dashboard/app.py
+
+# Optional: start live buzz ingestion in separate terminals
+python infra/kafka/consumer_to_bronze.py
+python infra/kafka/reddit_producer_no_auth.py
+python scripts/live_gold_refresh.py
 
 
 ## 📁 Folder Structure
 spotify-buzz-tracker/
 ├── infra/kafka/               ← Docker Compose + topic setup
 ├── ingestion/
-│   ├── batch/                 ← Kaggle CSV ingestion
-│   └── streaming/             ← Simulated Kafka stream
+│   ├── batch/                 ← Kaggle CSV ingestion + artist tweet combine
+│   └── streaming/             ← Live X/Kafka producers
 ├── processing/
 │   ├── bronze_to_silver/      ← Cleaning + deduplication
 │   └── silver_to_gold/        ← Aggregation for dashboard
@@ -165,5 +168,28 @@ buzz_vs_streams    —    4 rows (Twitter vs Spotify correlation)
 audio_sentiment    —  953 rows (all tracks with sentiment)
 daily_artist_buzz  — 6,381 rows (daily tweet counts)
 genre_breakdown    —    9 rows (genre stats)
+artist_forecast_panel — artist-day temporal ML training panel with future buzz targets
 
+## Current Default Flow
 
+The active pipeline in this repository is the music trends flow:
+
+- `data/raw/twitter_music/*.csv` → [ingestion/batch/combine_twitter_artists.py](/Users/tanishka/bollywood-buzz-tracker/ingestion/batch/combine_twitter_artists.py:1)
+- `bronze/twitter_music` → [nlp/sentiment_music.py](/Users/tanishka/bollywood-buzz-tracker/nlp/sentiment_music.py:1)
+- `silver/twitter_music_sentiment` + `bronze/spotify_charts` → [processing/silver_to_gold/tweets_metrics.py](/Users/tanishka/bollywood-buzz-tracker/processing/silver_to_gold/tweets_metrics.py:1)
+- Gold tables → Streamlit dashboard
+
+Legacy Bollywood/movie files remain in the repo as older experiments, but they are not the recommended default dashboard path.
+
+## Live Refresh
+
+When Kafka, the Reddit producer, the Bronze consumer, and `scripts/live_gold_refresh.py` are running together, new Reddit buzz batches can flow into Gold automatically:
+
+- Reddit posts/comments are produced into Kafka topic `music-buzz`
+- Kafka consumer lands them into `bronze/live_buzz`
+- live refresh worker scores sentiment into `silver/live_buzz_sentiment`
+- Gold tables are rebuilt automatically so the dashboard can reflect new live buzz
+- the worker also captures forecast snapshots for dashboard tracking and can retrain the temporal model on a schedule
+
+Set `LIVE_REFRESH_SECONDS` in `.env` to control how frequently the worker checks for new Bronze batches.
+Set `MODEL_RETRAIN_SECONDS` to control how often the worker retrains `models/chart_predictor.py`.

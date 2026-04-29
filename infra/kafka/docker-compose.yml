@@ -12,10 +12,14 @@ services:
     depends_on: [zookeeper]
     ports:
       - "9092:9092"
+      - "29092:29092"
     environment:
       KAFKA_BROKER_ID: 1
       KAFKA_ZOOKEEPER_CONNECT: zookeeper:2181
-      KAFKA_ADVERTISED_LISTENERS: PLAINTEXT://localhost:9092
+      KAFKA_LISTENER_SECURITY_PROTOCOL_MAP: PLAINTEXT:PLAINTEXT,PLAINTEXT_HOST:PLAINTEXT
+      KAFKA_ADVERTISED_LISTENERS: PLAINTEXT://kafka:29092,PLAINTEXT_HOST://localhost:9092
+      KAFKA_LISTENERS: PLAINTEXT://0.0.0.0:29092,PLAINTEXT_HOST://0.0.0.0:9092
+      KAFKA_INTER_BROKER_LISTENER_NAME: PLAINTEXT
       KAFKA_OFFSETS_TOPIC_REPLICATION_FACTOR: 1
 
   kafka-ui:
@@ -25,4 +29,76 @@ services:
       - "8080:8080"
     environment:
       KAFKA_CLUSTERS_0_NAME: local
-      KAFKA_CLUSTERS_0_BOOTSTRAPSERVERS: kafka:9092
+      KAFKA_CLUSTERS_0_BOOTSTRAPSERVERS: kafka:29092
+
+  reddit-producer-no-auth:
+    build: ../../
+    command: python infra/kafka/reddit_producer_no_auth.py
+    env_file: ../../.env
+    environment:
+      KAFKA_BOOTSTRAP: kafka:29092
+      DELTA_LAKE_PATH: /app/data/delta_lake
+    depends_on:
+      - kafka
+    volumes:
+      - ../../data:/app/data
+    restart: always
+
+  reddit-comment-producer:
+    build: ../../
+    command: python infra/kafka/reddit_comment_producer.py
+    env_file: ../../.env
+    environment:
+      KAFKA_BOOTSTRAP: kafka:29092
+      DELTA_LAKE_PATH: /app/data/delta_lake
+    depends_on:
+      - kafka
+    profiles:
+      - credentialed
+    volumes:
+      - ../../data:/app/data
+    restart: always
+
+  twitter-producer:
+    build: ../../
+    command: python ingestion/streaming/twitter_producer.py
+    env_file: ../../.env
+    environment:
+      KAFKA_BOOTSTRAP: kafka:29092
+      DELTA_LAKE_PATH: /app/data/delta_lake
+    depends_on:
+      - kafka
+    profiles:
+      - credentialed
+    volumes:
+      - ../../data:/app/data
+    restart: always
+
+  kafka-consumer:
+    build: ../../
+    command: python infra/kafka/consumer_to_bronze.py
+    env_file: ../../.env
+    environment:
+      KAFKA_BOOTSTRAP: kafka:29092
+      DELTA_LAKE_PATH: /app/data/delta_lake
+    depends_on:
+      - kafka
+    volumes:
+      - ../../data:/app/data
+    restart: always
+
+  gold-refresh-worker:
+    build: ../../
+    command: python scripts/live_gold_refresh.py
+    env_file: ../../.env
+    environment:
+      KAFKA_BOOTSTRAP: kafka:29092
+      DELTA_LAKE_PATH: /app/data/delta_lake
+      LIVE_RETRAIN_MODEL: "true"
+      MODEL_RETRAIN_SECONDS: 21600
+    depends_on:
+      - kafka-consumer
+      - reddit-producer-no-auth
+    volumes:
+      - ../../data:/app/data
+    restart: always

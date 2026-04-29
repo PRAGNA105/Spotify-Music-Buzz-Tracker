@@ -1,6 +1,6 @@
 """
 Twitter/X streaming producer.
-Listens for Bollywood-related tweets and publishes to Kafka topic 'tweets-raw'.
+Listens for music-related tweets and publishes to Kafka topic 'music-buzz'.
 Keep this running as a background process while the pipeline is live.
 """
 import json
@@ -12,14 +12,19 @@ from loguru import logger
 
 load_dotenv()
 
-KAFKA_BOOTSTRAP = "localhost:9092"
-TOPIC = "tweets-raw"
+KAFKA_BOOTSTRAP = os.getenv("KAFKA_BOOTSTRAP", "localhost:9092")
+TOPIC = os.getenv("MUSIC_BUZZ_TOPIC", "music-buzz")
 
-# Keywords to track — expand this list as needed
-BOLLYWOOD_KEYWORDS = [
-    "bollywood", "SRK", "DeepikaPadukone", "RanveerSingh",
-    "AliaBhatt", "Salman", "boxoffice", "firstday", "blockbuster",
-    "flop", "superhit",
+# Keywords to track — aligned with the active music analytics pipeline.
+MUSIC_KEYWORDS = [
+    "\"Taylor Swift\"",
+    "\"Ed Sheeran\"",
+    "\"Justin Bieber\"",
+    "\"Rihanna\"",
+    "\"new music\"",
+    "\"album drop\"",
+    "\"concert\"",
+    "\"streaming charts\"",
 ]
 
 producer = KafkaProducer(
@@ -28,7 +33,7 @@ producer = KafkaProducer(
 )
 
 
-class BollywoodStreamListener(tweepy.StreamingClient):
+class MusicStreamListener(tweepy.StreamingClient):
     def on_tweet(self, tweet):
         payload = {
             "id":         str(tweet.id),
@@ -44,14 +49,18 @@ class BollywoodStreamListener(tweepy.StreamingClient):
 
 
 def start_stream():
-    stream = BollywoodStreamListener(os.getenv("TWITTER_BEARER_TOKEN"))
+    bearer_token = os.getenv("TWITTER_BEARER_TOKEN")
+    if not bearer_token:
+        raise RuntimeError("TWITTER_BEARER_TOKEN is required to start the Twitter/X producer.")
+
+    stream = MusicStreamListener(bearer_token)
 
     # Clear old rules so we don't duplicate filters
     rules = stream.get_rules()
     if rules.data:
         stream.delete_rules([r.id for r in rules.data])
 
-    rule_query = " OR ".join(BOLLYWOOD_KEYWORDS) + " lang:en -is:retweet"
+    rule_query = " OR ".join(MUSIC_KEYWORDS) + " lang:en -is:retweet"
     stream.add_rules(tweepy.StreamRule(rule_query))
     logger.info("Twitter stream started — publishing to Kafka")
     stream.filter(tweet_fields=["created_at", "author_id"])

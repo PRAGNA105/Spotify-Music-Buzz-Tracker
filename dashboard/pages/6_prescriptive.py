@@ -4,16 +4,44 @@ sys.path.append(os.path.join(os.path.dirname(__file__), '..', '..'))
 import streamlit as st
 import plotly.express as px
 import pandas as pd
+from dashboard.components.data_loader import PipelineNotRunError, load_gold_table
+from dashboard.components.narrative import render_narrative_summary
+from dashboard.components.theme import apply_dashboard_theme, render_chart, render_page_header
 
 st.title("💡 Prescriptive Analytics")
+st.markdown(
+    """
+    This page translates the analysis into action. The question is:
+    **if you were managing releases, promotion, or artist monitoring, what would you do next?**
 
-artist_buzz  = pd.read_parquet("data/delta_lake/gold/artist_buzz/data.parquet")
-buzz_streams = pd.read_parquet("data/delta_lake/gold/buzz_vs_streams/data.parquet")
-daily        = pd.read_parquet("data/delta_lake/gold/daily_artist_buzz/data.parquet")
-audio        = pd.read_parquet("data/delta_lake/gold/audio_sentiment/data.parquet")
+    These recommendations are not universal rules. They are practical signals derived from the patterns seen in this dataset.
+    """
+)
+apply_dashboard_theme(
+    "Spotify Buzz Tracker",
+    "The action page now shares the same cinematic shell as the rest of the dashboard.",
+)
+render_page_header(
+    "What To Do Next",
+    "Prescriptive Analytics",
+    "This page translates the analysis into action. If you were managing releases, promotion, or artist monitoring, this is where the patterns become next steps instead of just charts.",
+)
+
+try:
+    artist_buzz = load_gold_table("artist_buzz")
+    buzz_streams = load_gold_table("buzz_vs_streams")
+    daily = load_gold_table("daily_artist_buzz")
+    audio = load_gold_table("audio_sentiment")
+except PipelineNotRunError as e:
+    st.error(str(e))
+    st.stop()
 
 # Insight cards
 st.subheader("🃏 Insight cards")
+st.caption(
+    "Interpretation: these cards summarize the most useful directional signals in one place so a stakeholder can quickly identify "
+    "who has love, who has controversy, who has pure attention, and who generates engagement."
+)
 col1, col2 = st.columns(2)
 
 most_positive = artist_buzz.sort_values("avg_sentiment", ascending=False).iloc[0]
@@ -31,9 +59,21 @@ col1.error(f"⚠️ **Most controversy**: {most_controversy['artist']} "
 most_engaging = artist_buzz.sort_values("total_likes", ascending=False).iloc[0]
 col2.warning(f"❤️ **Most engaging**: {most_engaging['artist']} "
              f"({int(most_engaging['total_likes']):,} total likes)")
+render_narrative_summary(
+    "Narrative Summary",
+    [
+        f"{most_positive['artist']} is the strongest reputation signal on this page because they combine audience approval with visibility.",
+        f"{most_engaging['artist']} shows the strongest engagement depth, which can matter even more than raw post volume for campaign response.",
+        "Use the prescriptive page to turn patterns into next steps: who to monitor, when to post, and what audio tendencies appear strongest in the current dataset.",
+    ],
+)
 
 # Best day to post
 st.subheader("📅 Best day to release — by tweet engagement")
+st.caption(
+    "How to read this: stronger days suggest better conditions for visibility and reaction in this dataset. "
+    "This should inform scheduling tests, not replace campaign strategy."
+)
 daily["date"] = pd.to_datetime(daily["date"].astype(str))
 daily["day_of_week"] = daily["date"].dt.day_name()
 day_engagement = (daily.groupby("day_of_week")
@@ -45,6 +85,11 @@ day_engagement["day_of_week"] = pd.Categorical(
     day_engagement["day_of_week"], categories=day_order, ordered=True
 )
 day_engagement = day_engagement.sort_values("day_of_week")
+best_day = day_engagement.sort_values("avg_likes", ascending=False).iloc[0]
+st.success(
+    f"Current takeaway: **{best_day['day_of_week']}** appears strongest for engagement in this dataset, "
+    f"with about **{best_day['avg_likes']:.0f}** average likes."
+)
 fig = px.bar(
     day_engagement,
     x="day_of_week", y="avg_likes",
@@ -53,10 +98,14 @@ fig = px.bar(
     title="Best day of week for Twitter engagement",
     labels={"avg_likes": "Avg likes", "day_of_week": "Day", "avg_tweets": "Avg tweets"},
 )
-st.plotly_chart(fig, use_container_width=True)
+render_chart(fig, height=430)
 
 # Audio feature targets
 st.subheader("🎯 Audio feature targets for maximum streams")
+st.caption(
+    "Interpretation: this compares the average sound profile of the strongest and weakest streamed tracks. "
+    "The gap is useful for creative direction discussions, but it should be treated as a pattern to test rather than a formula to copy."
+)
 top_tracks = audio.nlargest(10, "streams")
 bottom_tracks = audio.nsmallest(10, "streams")
 features = ["energy_%", "danceability_%", "valence_%", "bpm"]
@@ -77,4 +126,4 @@ fig2 = px.bar(
         "bottom_10_avg": "#e74c3c",
     },
 )
-st.plotly_chart(fig2, use_container_width=True)
+render_chart(fig2, height=430)
