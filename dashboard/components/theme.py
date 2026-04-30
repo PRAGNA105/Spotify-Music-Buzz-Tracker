@@ -302,9 +302,9 @@ def style_chart(fig, height: int = 430):
 
 def render_chart(fig, height: int = 430) -> None:
     """Render a Plotly chart using the shared dashboard UI."""
-    st.plotly_chart(style_chart(fig, height=height), width="stretch", theme=None)
+    st.plotly_chart(style_chart(fig, height=height), use_container_width=True, theme=None)
 
 
 def render_table(data, height: int | None = None) -> None:
     """Render a dataframe with consistent width and dark surrounding chrome."""
-    st.dataframe(data, width="stretch", height=height, hide_index=True)
+    st.dataframe(data, use_container_width=True, height=height, hide_index=True)

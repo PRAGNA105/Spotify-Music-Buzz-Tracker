@@ -1,196 +1,118 @@
-# 🎵 Spotify Music Trends + Twitter Buzz Tracker
+# 🎵 Spotify Music Trends & Social Buzz Pipeline
 
-> Track which artists are going viral on Twitter-style CSV replay and Reddit buzz, and whether that drives Spotify streams.
-> Predict chart toppers and analyse genre shifts over time.
+> **An Enterprise-Grade Lambda Architecture for Music Analytics**
+> Track streaming dominance, analyze semantic tone across social platforms, and forecast future artist attention using Delta Lake, Kafka, and Machine Learning.
 
-## 🎯 Project Goal
+---
 
-Correlate Twitter CSV and Reddit social buzz with Spotify streaming performance across artists like
-Taylor Swift, Ed Sheeran, Rihanna, and Justin Bieber. Build a full data engineering
-pipeline from local CSV/public API data to an interactive live dashboard.
+## 🎯 Executive Summary
+The **Spotify Music Buzz Tracker** is a comprehensive data engineering and machine learning pipeline designed to answer a central business question: *How does real-time social conversation correlate with, and predict, passive streaming behavior on Spotify?*
 
-## 🏗️ Architecture
-Artist Twitter CSVs / Reddit live buzz ──┐
-Spotify CSVs ────────────────────────────┼──► Bronze ──► Silver ──► Gold ──► Dashboard
-Twitter CSV replay stream ───────────────┘                           ↑
-                                                        HuggingFace NLP
-                                                        (sentiment analysis)
+Rather than simply displaying static metrics, this project implements a **Lambda Architecture**—combining historical batch processing with real-time Kafka streaming. It leverages a **Medallion Data Architecture (Bronze ➔ Silver ➔ Gold)** built on Delta Lake to ensure ACID compliance, schema enforcement, and seamless integration with HuggingFace NLP models and predictive Gradient Boosting algorithms.
 
-## 📊 What the Dashboard Shows
+---
 
-### Descriptive
-- Top 10 trending tracks by stream count + tweet volume
-- Most mentioned artists on Twitter (leaderboard)
-- Genre popularity breakdown (Pop, Hip-Hop, K-Pop, Indie)
-- Audio feature radar chart per track (energy, danceability, valence, tempo)
-- Tweet volume timeline per artist
+## 🏗️ The Data Pipeline: End-to-End Architecture
 
-### Diagnostic
-- Why is this song trending? Correlate tweet spikes with events
-- Do high-energy songs get more positive tweets than slow songs?
-- Identify "buzz without streams" — artists talked about but not yet charting
+The system is engineered into four distinct operational phases:
 
-### Predictive
-- Predict next week's top 5 trending artists using tweet velocity + stream growth
-- Predict a song's peak chart position from audio features + early Twitter buzz
-- Forecast which genre will dominate next month
+### 1. Data (Ingestion Layer)
+*   **Batch Ingestion (Kaggle):** Historical baseline data containing Spotify track audio features and ~50,000 baseline tweets for top-tier artists (Taylor Swift, Ed Sheeran, Justin Bieber, Rihanna).
+*   **Stream Ingestion (Apache Kafka):** A simulated high-throughput message broker designed to ingest continuous API payloads (Reddit Live / Twitter Firehose). Kafka producers push unstructured JSON payloads to the `music-buzz` topic.
 
-### Prescriptive
-- Artists with rising Twitter buzz but low streams — invest attention here now
-- Best day/time to release a song for maximum Twitter engagement
-- Recommend audio feature targets for breaking into a specific market
-- Alert: "This artist is going viral — 3x tweet spike in last 2 hours"
+### 2. Storage (Medallion Architecture on Delta Lake)
+Instead of flat CSVs, the pipeline persists data using the robust **Delta Lake** framework:
+*   **🥉 Bronze (Raw):** Immutable append-only tables storing raw JSON Kafka payloads and unprocessed Kaggle CSV dumps.
+*   **🥈 Silver (Enriched & Scored):** Cleaned data enhanced with **HuggingFace Transformers (`twitter-roberta`)**. Every social post is scored for semantic tone (Positive, Neutral, Negative).
+*   **🥇 Gold (Aggregated):** Highly optimized, star-schema business-level tables designed for sub-second dashboard rendering (e.g., `artist_forecast_panel`, `daily_artist_buzz`).
 
-### Sentiment Analysis
-- Twitter sentiment per artist (positive / neutral / negative)
-- Sentiment trend over time — does hype build or crash after album drops?
-- Detect controversy spikes (sudden negative sentiment surge)
+### 3. Processing (Analytics & Machine Learning)
+*   **Descriptive & Diagnostic Processing:** Aggregates sentiment volatility and calculates streaming benchmarks using `pandas` and `pyarrow`.
+*   **Predictive Processing:** A **Gradient Boosting Regressor** (`scikit-learn`) trains on lagged temporal features (3-day/7-day rolling windows, sentiment momentum, audio characteristics) to forecast each artist's next 7-day social volume.
+
+### 4. Visualization (Streamlit BI Dashboard)
+The visualization layer abandons "vanity metrics" in favor of strict Business Intelligence standards. Every chart strictly adheres to the **T.O.R.A. Framework**:
+*   **T (Title):** Insight-driven (e.g., "High-Energy Tracks Generate 30% More Positive Sentiment").
+*   **O (Observation):** What the data literally shows.
+*   **R (Reason):** The diagnostic explanation for the pattern.
+*   **A (Action):** The prescriptive business recommendation (e.g., "Allocate PR spend here").
+
+---
+
+## 📊 Dashboard Modules
+
+1. **Trending Overview:** Market baseline metrics identifying which artists hold raw streaming dominance vs. conversational hype.
+2. **Audience Tone (Sentiment):** Stacked polarization metrics and time-series drill-downs to monitor brand safety and toxic engagement.
+3. **Diagnostic Analytics:** Scatter plots explicitly correlating Twitter volume against Spotify streams to uncover "undervalued assets" (high buzz, low streams).
+4. **Predictive Analytics:** 7-Day machine-learning forecasts and 30-day velocity momentum tracking.
+5. **Prescriptive Action Items:** Triage cards for PR risk, optimal weekly release scheduling, and immediate next steps.
+
+---
 
 ## 🛠️ Tech Stack
 
-| Layer | Tool |
-|---|---|
-| Streaming | Apache Kafka (Docker) |
-| Storage | Delta Lake (parquet) |
-| Processing | Pandas + PyArrow |
-| NLP | HuggingFace Transformers (twitter-roberta) |
-| ML | XGBoost, scikit-learn, Prophet |
-| Dashboard | Streamlit + Plotly |
-| APIs / Data | Arctic Shift Reddit, Kaggle, local Twitter CSV replay |
+| Operational Layer | Technologies Utilized |
+| :--- | :--- |
+| **Stream Broker** | Apache Kafka (Containerized via Docker) |
+| **Data Lake** | Delta Lake (Parquet-backed ACID storage) |
+| **Data Processing** | Python, Pandas, PyArrow |
+| **NLP (Sentiment)** | HuggingFace `twitter-roberta` |
+| **Machine Learning** | Scikit-Learn (Gradient Boosting Regressor) |
+| **Visualization UI** | Streamlit, Plotly Express |
 
-## 👥 Team Modules
+---
 
-| Module | Description | Owner | Status |
-|---|---|---|---|
-| `infra/kafka/` | Kafka + Docker setup | — | ✅ done |
-| `ingestion/batch/` | Kaggle CSV ingestion | — | ✅ done |
-| `ingestion/streaming/` | Twitter CSV replay + Reddit stream producers | — | 🔄 in progress |
-| `processing/` | Bronze → Silver → Gold | — | ✅ done |
-| `nlp/` | Sentiment pipeline | — | ✅ done |
-| `models/` | Chart rank predictor | — | ⬜ todo |
-| `dashboard/` | Streamlit dashboard | — | 🔄 in progress |
+## 🚀 Quick Start & Deployment Guide
 
-## 🚀 Quick Start
+Follow these steps to deploy the local pipeline without Docker:
 
-# 1. Clone the repo
+### 1. Environment Setup
+```bash
 git clone <repo-url>
-cd spotify-buzz-tracker
+cd Spotify-Music-Buzz-Tracker
 
-# 2. Set up Python environment
+# Create and activate virtual environment
 python -m venv venv
-source venv/bin/activate      # Mac/Linux
-venv\Scripts\activate         # Windows
+source venv/bin/activate
 
-# 3. Install dependencies
+# Install all dependencies
 pip install -r requirements.txt
-
-# 4. Copy env file and fill in any optional keys
 cp .env.example .env
+```
 
-# 5. Start Kafka
-cd infra/kafka && docker-compose up -d
-cd ../..
+### 2. Ensure Data is Present
+Ensure your `data/` directory (containing `data/raw/` and `data/delta_lake/`) is pasted directly into the root folder.
 
-# 6. Create Kafka topics
-python infra/kafka/topics.py
-
-# 7. Run batch ingestion
-python ingestion/batch/ingest_kaggle.py
-python ingestion/batch/combine_twitter_artists.py
-
-# 8. Run sentiment analysis (~20 mins)
-python nlp/sentiment_music.py
-python nlp/sentiment_live_buzz.py   # optional when live Reddit/CSV replay data is present
-
-# 9. Build Gold tables
+### 3. Run the Processing Pipeline (Bronze ➔ Silver ➔ Gold)
+```bash
+# Generate the Gold-level aggregation tables
 python processing/silver_to_gold/tweets_metrics.py
+```
 
-# 10. Launch dashboard
+### 4. Train the Predictive Machine Learning Model
+```bash
+# Train the Gradient Boosting Regressor for the 7-day forecast
+python models/chart_predictor.py
+```
+
+### 5. Launch the Business Intelligence Dashboard
+```bash
 streamlit run dashboard/app.py
+```
+Navigate to `http://localhost:8501` to view the T.O.R.A-driven interactive interface.
 
-# Optional: start live buzz ingestion in separate terminals
-python infra/kafka/consumer_to_bronze.py
-python infra/kafka/reddit_producer_no_auth.py
-python ingestion/streaming/twitter_producer.py
-python scripts/live_gold_refresh.py
+---
 
-
-## 📁 Folder Structure
-spotify-buzz-tracker/
-├── infra/kafka/               ← Docker Compose + topic setup
-├── ingestion/
-│   ├── batch/                 ← Kaggle CSV ingestion + artist tweet combine
-│   └── streaming/             ← Twitter CSV replay producer
-├── processing/
-│   ├── bronze_to_silver/      ← Cleaning + deduplication
-│   └── silver_to_gold/        ← Aggregation for dashboard
-├── nlp/                       ← HuggingFace sentiment pipeline
-├── models/                    ← ML chart rank predictor
-├── dashboard/
-│   ├── pages/                 ← Streamlit pages
-│   └── components/            ← Shared utilities
-├── tests/                     ← Unit + integration tests
-├── docs/                      ← Contributing guide
-└── .github/                   ← CI/CD workflows
-
-## 🌿 Branching Convention
-main         ← stable, protected
-dev          ← integration branch
-feature/<n>  ← your feature branch
-
-## 📝 Commit Format
-feat(dashboard): add audio feature radar chart
-fix(nlp): handle empty tweets in sentiment pipeline
-docs(readme): update quick start steps
-
-## 🔑 API Keys Required
-
-| Service | Where to get it |
-|---|---|
-| Twitter CSV replay | No API key required; uses `data/raw/twitter_music/*.csv` |
-| Kaggle | kaggle.com → Settings → API |
-
-## 📦 Datasets Used
-
-| Dataset | Source | Rows |
-|---|---|---|
-| Spotify Top Songs 2023 | Kaggle | 953 tracks |
-| Taylor Swift tweets | Kaggle | 756 tweets |
-| Justin Bieber tweets | Kaggle | 17,975 tweets |
-| Rihanna tweets | Kaggle | 9,540 tweets |
-| Ed Sheeran tweets | Kaggle | 21,233 tweets |
-| **Total tweets** | | **49,504** |
-
-## Gold Tables Built
-
-artist_buzz        —    4 rows (one per artist)
-trending_tracks    —   20 rows (top Spotify tracks)
-buzz_vs_streams    —    4 rows (Twitter vs Spotify correlation)
-audio_sentiment    —  953 rows (all tracks with sentiment)
-daily_artist_buzz  — 6,381 rows (daily tweet counts)
-genre_breakdown    —    9 rows (genre stats)
-artist_forecast_panel — artist-day temporal ML training panel with future buzz targets
-
-## Current Default Flow
-
-The active pipeline in this repository is the music trends flow:
-
-- `data/raw/twitter_music/*.csv` → [ingestion/batch/combine_twitter_artists.py](/Users/tanishka/bollywood-buzz-tracker/ingestion/batch/combine_twitter_artists.py:1)
-- `bronze/twitter_music` → [nlp/sentiment_music.py](/Users/tanishka/bollywood-buzz-tracker/nlp/sentiment_music.py:1)
-- `silver/twitter_music_sentiment` + `bronze/spotify_charts` → [processing/silver_to_gold/tweets_metrics.py](/Users/tanishka/bollywood-buzz-tracker/processing/silver_to_gold/tweets_metrics.py:1)
-- Gold tables → Streamlit dashboard
-
-Legacy Bollywood/movie files remain in the repo as older experiments, but they are not the recommended default dashboard path.
-
-## Live Refresh
-
-When Kafka, the Reddit producer, the Bronze consumer, and `scripts/live_gold_refresh.py` are running together, new Reddit buzz batches can flow into Gold automatically:
-
-- Reddit posts/comments are produced into Kafka topic `music-buzz`
-- Kafka consumer lands them into `bronze/live_buzz`
-- live refresh worker scores sentiment into `silver/live_buzz_sentiment`
-- Gold tables are rebuilt automatically so the dashboard can reflect new live buzz
-- the worker also captures forecast snapshots for dashboard tracking and can retrain the temporal model on a schedule
-
-Set `LIVE_REFRESH_SECONDS` in `.env` to control how frequently the worker checks for new Bronze batches.
-Set `MODEL_RETRAIN_SECONDS` to control how often the worker retrains `models/chart_predictor.py`.
+## 📁 Repository Structure
+```text
+Spotify-Music-Buzz-Tracker/
+├── infra/kafka/               ← Docker Compose & Producer configurations
+├── ingestion/                 ← Batch & Streaming ingestion scripts
+├── processing/                ← Bronze-to-Silver & Silver-to-Gold ETl logic
+├── nlp/                       ← HuggingFace semantic scoring pipelines
+├── models/                    ← Machine Learning (Chart Predictor)
+├── dashboard/                 
+│   ├── pages/                 ← Streamlit UI Pages (T.O.R.A Framework)
+│   └── components/            ← Theming and data loading utilities
+└── data/                      ← (Not tracked) Delta Lake & Raw storage
+```

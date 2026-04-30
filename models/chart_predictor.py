@@ -10,7 +10,7 @@ sys.path.append(os.path.join(os.path.dirname(__file__), ".."))
 import joblib
 import numpy as np
 import pandas as pd
-from sklearn.ensemble import HistGradientBoostingRegressor
+from sklearn.ensemble import GradientBoostingRegressor
 from sklearn.inspection import permutation_importance
 from sklearn.metrics import mean_absolute_error, mean_squared_error
 from config.pipeline_status import append_feature_importance_snapshot, utc_now_iso
@@ -217,11 +217,11 @@ def _time_based_split(frame: pd.DataFrame) -> tuple[pd.DataFrame, pd.DataFrame]:
 
 
 def _build_regressor():
-    return HistGradientBoostingRegressor(
+    return GradientBoostingRegressor(
         loss="squared_error",
         learning_rate=0.05,
         max_depth=6,
-        max_iter=300,
+        n_estimators=100,
         min_samples_leaf=20,
         random_state=42,
     )
